@@ -1,27 +1,110 @@
 {% extends "base.html" %}
-{% block page_title %}{{ page_title }}{% endblock %}
+{% block page_title %}
+    {{ page_title }}
+{% endblock %}
 {% block content %}
-    Found <strong>{{ found_counter }}</strong> results...
-    <hr>
-    {% if rag_response %}
-        <div class="mb-4 p-3" style="border: 1px solid #ccc; border-radius: 5px; background-color: #f9f9f9;">
-            <h5>AI-Generated Summary:</h5>
-            <p>{{ rag_response }}</p>
-        </div>
-    {% endif %}
-    <hr>
+<h3>Search Results</h3>
+<p>
+    Search query:
+    <strong>{{ search_query }}</strong>
+</p>
+<p>
+    Ranking method:
+    <strong>{{ selected_method }}</strong>
+</p>
+<p>
+    Found <strong>{{ found_counter }}</strong> results.
+</p>
+{% if error_message %}
+    <div class="alert alert-warning">
+        {{ error_message }}
+    </div>
+{% endif %}
+{% if rag_response %}
+    <div
+        class="mb-4 p-3"
+        style="border: 1px solid #ccc;
+               border-radius: 5px;
+               background-color: #f9f9f9;"
+    >
+        <h5>AI-Generated Summary:</h5>
+        <p>{{ rag_response }}</p>
+    </div>
+{% endif %}
+<hr>
+{% if results_list %}
     {% for item in results_list %}
         <div class="pb-3">
             <div class="doc-title">
-                <a href="{{ item.url }}">{{ item.title }}...
-                </a>
+                <h5>
+                    <a href="{{ url_for('doc_details', pid=item.pid) }}">
+                        {{ item.title }}
+                    </a>
+                </h5>
             </div>
             <div class="doc-desc">
-                {{ item.doc_date }} — {{ item.description }}
+                <p>
+                    {{ item.description }}
+                </p>
+                <p>
+                    <strong>Brand:</strong>
+                    {{ item.brand or "Not available" }}
+                    |
+                    <strong>Category:</strong>
+                    {{ item.category or "Not available" }}
+                </p>
+                <p>
+                    <strong>Subcategory:</strong>
+                    {{ item.sub_category or "Not available" }}
+                </p>
+                <p>
+                    <strong>Price:</strong>
+                    {% if item.selling_price_num is not none %}
+                        {{ item.selling_price_num }}
+                    {% else %}
+                        Not available
+                    {% endif %}
+                    |
+                    <strong>Rating:</strong>
+                    {{ item.average_rating or "Not available" }}
+                </p>
+                <p>
+                    <strong>Seller:</strong>
+                    {{ item.seller or "Not available" }}
+                </p>
+                <p>
+                    <strong>Availability:</strong>
+                    {% if item.out_of_stock_bool %}
+                        Out of stock
+                    {% else %}
+                        Available
+                    {% endif %}
+                </p>
+                <p>
+                    <strong>Relevance score:</strong>
+                    {{ item.score }}
+                </p>
+                {% if item.url %}
+                    <p>
+                        <a
+                            href="{{ item.url }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            View original product
+                        </a>
+                    </p>
+                {% endif %}
             </div>
-
         </div>
-
+        <hr>
     {% endfor %}
+{% else %}
+    {% if not error_message %}
+        <p>No products found for this query.</p>
+    {% endif %}
+{% endif %}
+<a href="/" class="btn btn-secondary">
+    Back to Search
+</a>
 {% endblock %}
-

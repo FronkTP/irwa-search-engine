@@ -1,18 +1,52 @@
 {% extends "base.html" %}
-{% block page_title %}{{ page_title }}{% endblock %}
+{% block page_title %}
+    {{ page_title }}
+{% endblock %}
 {% block content %}
-    <div class="centered">
-        <p>&nbsp;</p>
-        <p>&nbsp;</p>
-        <p>&nbsp;</p>
-        <form class="d-flex" method="POST" onSubmit='return validate();' action="/search">
-            <input class="form-control me-2" name="search-query" type="search" placeholder="Search" aria-label="Search"
-                   autofocus="autofocus">
-            <button class="btn btn-primary" type="submit" onclick='this.form.submit();'>Search</button>
-            <input name="upf-irwa-hidden" type="hidden" value="123">
-        </form>
-        <p>&nbsp;</p>
-        <p>&nbsp;</p>
-        <p>&nbsp;</p>
-    </div>
+<div class="centered">
+    <p>&nbsp;</p>
+    <p>&nbsp;</p>
+    <h2>Fashion Product Search</h2>
+    <p>
+        Search through our fashion product catalogue.
+    </p>
+    <form
+        class="d-flex"
+        method="POST"
+        action="/search"
+    >
+        <input
+            class="form-control me-2"
+            name="search-query"
+            type="search"
+            placeholder="Search products..."
+            aria-label="Search"
+            autofocus="autofocus"
+            required
+        >
+        <select
+            class="form-control me-2"
+            name="method"
+            aria-label="Ranking method"
+        >
+            <option value="custom">Custom Ranking</option>
+            <option value="bm25">BM25</option>
+            <option value="tfidf">TF-IDF + Cosine</option>
+            <option value="word2vec">Word2Vec</option>
+        </select>
+        <button
+            class="btn btn-primary"
+            type="submit"
+        >
+            Search
+        </button>
+        <input
+            name="upf-irwa-hidden"
+            type="hidden"
+            value="123"
+        >
+    </form>
+    <p>&nbsp;</p>
+    <p>&nbsp;</p>
+</div>
 {% endblock %}

@@ -1,18 +1,91 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Document Detail - IRWA Search Engine</title>
-</head>
-<body>
-<div><a href="/" >Home</a></div>
-<div><a href="/stats" >Stats</a></div>
-<div><a href="/dashboard" >Dashboard</a></div>
-<h1>Document Detail Page</h1>
-<p>This is a placeholder for document details.</p>
-<p>Here you can display more information about the document.</p>
-<p>For example, you might show the full text of the document, metadata, or other relevant details.</p>
-<p>You can also include links to related documents or resources.</p>
-<p>Feel free to customize this page to fit the needs of your application.</p>
-</body>
-</html>
+{% extends "base.html" %}
+{% block page_title %}
+    Product Details
+{% endblock %}
+{% block content %}
+<div class="mb-3">
+    <a href="/">Home</a>
+    |
+    <a href="/stats">Stats</a>
+    |
+    <a href="/dashboard">Dashboard</a>
+</div>
+<h2>{{ product.title }}</h2>
+<hr>
+<h4>General information</h4>
+<p>
+    <strong>Product ID:</strong>
+    {{ product.pid }}
+</p>
+<p>
+    <strong>Brand:</strong>
+    {{ product.brand or "Not available" }}
+</p>
+<p>
+    <strong>Category:</strong>
+    {{ product.category or "Not available" }}
+</p>
+<p>
+    <strong>Subcategory:</strong>
+    {{ product.sub_category or "Not available" }}
+</p>
+<p>
+    <strong>Seller:</strong>
+    {{ product.seller or "Not available" }}
+</p>
+<hr>
+<h4>Description</h4>
+<p>
+    {{ product.description or "No description available." }}
+</p>
+<hr>
+<h4>Price and rating</h4>
+<p>
+    <strong>Selling price:</strong>
+    {{ product.selling_price_num or "Not available" }}
+</p>
+<p>
+    <strong>Original price:</strong>
+    {{ product.actual_price_num or "Not available" }}
+</p>
+<p>
+    <strong>Discount:</strong>
+    {% if product.discount_num is not none %}
+        {{ product.discount_num }}%
+    {% else %}
+        Not available
+    {% endif %}
+</p>
+<p>
+    <strong>Average rating:</strong>
+    {{ product.average_rating or "Not available" }}
+</p>
+<hr>
+<h4>Availability</h4>
+{% if product.out_of_stock_bool %}
+    <p>Out of stock</p>
+{% else %}
+    <p>Available</p>
+{% endif %}
+<hr>
+<h4>Product details</h4>
+{% if product.product_details %}
+    <pre>{{ product.product_details | tojson(indent=2) }}</pre>
+{% else %}
+    <p>No additional product details available.</p>
+{% endif %}
+<hr>
+{% if product.url %}
+    <a
+        href="{{ product.url }}"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="btn btn-primary"
+    >
+        View original product
+    </a>
+{% endif %}
+<a href="/" class="btn btn-secondary">
+    Back to Search
+</a>
+{% endblock %}
