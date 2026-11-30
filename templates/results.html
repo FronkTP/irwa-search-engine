@@ -53,7 +53,8 @@
         <div class="pb-3">
             <div class="doc-title">
                 <h5>
-                    <a href="{{ url_for('doc_details', pid=item.pid) }}">
+                    <span class="badge badge-secondary">#{{ loop.index }}</span>
+                    <a href="{{ url_for('doc_details', pid=item.pid, rank=loop.index, query_id=query_id, method=selected_method) }}">
                         {{ item.title }}
                     </a>
                 </h5>
