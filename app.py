@@ -8,12 +8,13 @@ from flask import (
     abort,
     Response,
     session,
-    g
+    g,
 )
 
+from myapp.generation.rag import RAGGenerator
 from search_engine import (
     search_products,
-    get_product
+    get_product,
 )
 from analytics import analytics_store
 
@@ -21,8 +22,12 @@ from analytics import analytics_store
 app = Flask(__name__)
 app.secret_key = "irwa-upf-web-analytics-secret-key"
 
+rag_generator = RAGGenerator()
 
-# Authentication and Session Management
+
+# ============================================================
+# AUTHENTICATION AND SESSION MANAGEMENT
+# ============================================================
 
 def get_browser_token():
     """Ensure every visitor has a persistent browser token stored in Flask's cookie session."""
@@ -55,7 +60,9 @@ def track_request_end(response):
     if request.endpoint == "static":
         return response
 
-    elapsed_ms = (time.perf_counter() - getattr(g, "request_start_time", time.perf_counter())) * 1000.0
+    elapsed_ms = (
+        time.perf_counter() - getattr(g, "request_start_time", time.perf_counter())
+    ) * 1000.0
     analytics_store.log_request(
         browser_token=get_browser_token(),
         ip_address=get_client_ip(),
@@ -69,17 +76,21 @@ def track_request_end(response):
     return response
 
 
-# Home Page
+# ============================================================
+# HOME PAGE
+# ============================================================
 
 @app.route("/")
 def index():
     return render_template(
         "index.html",
-        page_title="Home"
+        page_title="Home",
     )
 
 
-# Search Results Page
+# ============================================================
+# SEARCH RESULTS PAGE
+# ============================================================
 
 @app.route("/search", methods=["GET", "POST"])
 def search():
@@ -100,14 +111,14 @@ def search():
             search_query="",
             selected_method=method,
             query_id=None,
-            error_message="Please enter a search query."
+            error_message="Please enter a search query.",
         )
 
     try:
         results_list = search_products(
             query=query,
             method=method,
-            topk=20
+            topk=20,
         )
         error_message = None
     except (ValueError, RuntimeError) as error:
@@ -124,20 +135,34 @@ def search():
         results_count=len(results_list),
     )
 
+    rag_response = (
+        rag_generator.generate_response(query, results_list, top_N=10)
+        if results_list
+        else {
+            "text": "There are no good products that fit the request based on the retrieved results.",
+            "best_pid": None,
+            "best_title": None,
+            "alt_pid": None,
+            "alt_title": None,
+        }
+    )
+
     return render_template(
         "results.html",
         page_title="Search Results",
         found_counter=len(results_list),
         results_list=results_list,
-        rag_response=None,
+        rag_response=rag_response,
         search_query=query,
         selected_method=method,
         query_id=query_id,
-        error_message=error_message
+        error_message=error_message,
     )
 
 
-# Product Details Page
+# ============================================================
+# PRODUCT DETAILS PAGE
+# ============================================================
 
 @app.route("/doc_details/<pid>")
 def doc_details(pid):
@@ -164,11 +189,13 @@ def doc_details(pid):
     return render_template(
         "doc_details.html",
         page_title="Product Details",
-        product=product
+        product=product,
     )
 
 
-# Stats Page
+# ============================================================
+# STATS PAGE
+# ============================================================
 
 @app.route("/stats")
 def stats():
@@ -184,7 +211,9 @@ def stats():
     )
 
 
-# Dashboard Page
+# ============================================================
+# DASHBOARD PAGE
+# ============================================================
 
 @app.route("/dashboard")
 def dashboard():
@@ -200,7 +229,9 @@ def dashboard():
     )
 
 
-# Dashboard Chart.js iframe endpoints
+# ============================================================
+# DASHBOARD CHART.JS IFRAME ENDPOINTS
+# ============================================================
 
 @app.route("/plot_number_of_views")
 def plot_number_of_views():
@@ -253,10 +284,12 @@ def plot_number_of_views():
     return Response(html_chart, mimetype="text/html")
 
 
-# Run application in debug mode for development
+# ============================================================
+# RUN APPLICATION IN DEBUG MODE FOR DEVELOPMENT
+# ============================================================
 
 if __name__ == "__main__":
     app.run(
         debug=True,
-        use_reloader=False
+        use_reloader=False,
     )
