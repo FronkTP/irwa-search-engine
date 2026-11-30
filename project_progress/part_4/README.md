@@ -20,6 +20,10 @@ Required Python packages:
 py -3.12 -m pip install flask pandas numpy matplotlib nltk gensim jupyter groq kpis
 ```
 
+* Environment Variables (`.env`)
+
+Add your groq api key in the `.env` file in the project root directory before running the application so the RAG generator can authenticate with Groq
+
 ## Directory Contents
 
 * `README.md`: This instruction file.
