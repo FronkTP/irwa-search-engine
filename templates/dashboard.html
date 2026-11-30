@@ -2,30 +2,237 @@
 {% block page_title %}{{ page_title }}{% endblock %}
 
 {% block header %}
-    <!-- Next tag loads Charts.js https://www.chartjs.org/docs/latest/ -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.6.2/chart.min.js"
             integrity="sha512-tMabqarPtykgDtdtSqCL3uLVM0gS1ZkUAVhRFu1vSEFgvB73niFQWJuvviDyBGBH22Lcau4rHB5p2K2T0Xvr6Q=="
             crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 {% endblock %}
 
 {% block content %}
+    <h2>Web Analytics Dashboard</h2>
+    <p class="text-muted">Real-time search engine usage, user behavior, query missions, and visitor context.</p>
 
-    <!--
-    Examples of what to show in Dashboard:
+    <!-- 1. KEY PERFORMANCE INDICATORS -->
+    <div class="row text-center my-4">
+        <div class="col-md-3 mb-2">
+            <div class="card p-3">
+                <h4 class="mb-0">{{ kpis.total_sessions }} / {{ kpis.total_missions }}</h4>
+                <small class="text-muted">Physical Sessions / Missions</small>
+            </div>
+        </div>
+        <div class="col-md-3 mb-2">
+            <div class="card p-3">
+                <h4 class="mb-0">{{ kpis.total_queries }}</h4>
+                <small class="text-muted">Total Searches (Avg {{ kpis.avg_query_terms }} terms)</small>
+            </div>
+        </div>
+        <div class="col-md-3 mb-2">
+            <div class="card p-3">
+                <h4 class="mb-0">{{ kpis.ctr }}%</h4>
+                <small class="text-muted">Search Click-Through Rate ({{ kpis.total_clicks }} clicks)</small>
+            </div>
+        </div>
+        <div class="col-md-3 mb-2">
+            <div class="card p-3">
+                <h4 class="mb-0">{{ kpis.avg_dwell_time }}s</h4>
+                <small class="text-muted">Avg Dwell Time ({{ kpis.zero_result_rate }}% zero-result)</small>
+            </div>
+        </div>
+    </div>
 
-    - Ranking of visited documents (from results page)
-    - Visitor's preferred browsers
-    - Visitor's city (from IP)
-    - preferred queries ranking
-    - preferred terms
-    - etc.
+    <!-- 2. DOCUMENT VIEWS & CLICK RANK DISTRIBUTION -->
+    <div class="row my-4">
+        <div class="col-md-6">
+            <div class="card p-3 h-100">
+                <h5>Top Visited Products (Embedded View)</h5>
+                <iframe src="/plot_number_of_views" width="100%" height="280" style="border: none;"></iframe>
+                <small class="text-muted">Displays the most frequently clicked product pages across all search sessions.</small>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card p-3 h-100">
+                <h5>Click Distribution by Result Rank</h5>
+                <canvas id="rankChart" height="210"></canvas>
+                <small class="text-muted mt-2">Evaluates ranking quality: concentration at Ranks #1–#3 indicates strong top-of-page relevance.</small>
+            </div>
+        </div>
+    </div>
 
-    -->
+    <!-- 3. QUERY & TERM ANALYTICS -->
+    <div class="row my-4">
+        <div class="col-md-6">
+            <div class="card p-3 h-100">
+                <h5>Most Frequent Search Queries</h5>
+                <canvas id="queriesChart" height="210"></canvas>
+                <small class="text-muted mt-2">Highlights recurring user information needs and popular product searches.</small>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card p-3 h-100">
+                <h5>Most Frequent Preprocessed Terms</h5>
+                <canvas id="termsChart" height="210"></canvas>
+                <small class="text-muted mt-2">Shows dominant stemmed keywords (attributes, categories, colors) across all queries.</small>
+            </div>
+        </div>
+    </div>
 
-    <h3>Dashboard</h3>
-    <iframe src="/plot_number_of_views" width="600" height="400" style="border: none;"></iframe>
+    <!-- 4. RANKING ALGORITHMS & HOURLY TRAFFIC -->
+    <div class="row my-4">
+        <div class="col-md-6">
+            <div class="card p-3 h-100">
+                <h5>Queries vs. Clicks by Ranking Method</h5>
+                <canvas id="methodChart" height="210"></canvas>
+                <small class="text-muted mt-2">Compares user adoption and click engagement across Custom, BM25, TF-IDF, and Word2Vec rankers.</small>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card p-3 h-100">
+                <h5>Requests by Hour of Day (UTC)</h5>
+                <canvas id="hourlyChart" height="210"></canvas>
+                <small class="text-muted mt-2">Tracks temporal usage patterns across the 24-hour cycle.</small>
+            </div>
+        </div>
+    </div>
 
+    <!-- 5. VISITOR CONTEXT (BROWSER, OS, LOCATION) -->
+    <div class="row my-4">
+        <div class="col-md-4">
+            <div class="card p-3 h-100">
+                <h5>Visitor Browsers</h5>
+                <canvas id="browserChart" height="220"></canvas>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card p-3 h-100">
+                <h5>Operating Systems</h5>
+                <canvas id="osChart" height="220"></canvas>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card p-3 h-100">
+                <h5>Visitor Locations (IP-based)</h5>
+                <canvas id="cityChart" height="220"></canvas>
+            </div>
+        </div>
+    </div>
 
+    <!-- 6. LOGICAL MISSIONS & PHYSICAL SESSIONS TABLES -->
+    <h4 class="mt-4">Logical Search Missions</h4>
+    <p class="text-muted">Sequences of queries within a session sharing topical intent.</p>
+    <table class="table table-sm table-bordered">
+        <thead class="thead-light">
+            <tr>
+                <th>Mission ID</th>
+                <th>Session ID</th>
+                <th>Queries in Mission</th>
+                <th>Topic Terms</th>
+                <th>Clicks</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for m in recent_missions %}
+                <tr>
+                    <td><code>{{ m.mission_id }}</code></td>
+                    <td><code>{{ m.session_id }}</code></td>
+                    <td>{{ m.queries | join(" → ") }}</td>
+                    <td>{{ m.topic_terms | join(", ") }}</td>
+                    <td>{{ m.click_count }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="5" class="text-center">No search missions recorded yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <h4 class="mt-4">Recent Physical Sessions</h4>
+    <table class="table table-sm table-bordered">
+        <thead class="thead-light">
+            <tr>
+                <th>Session ID</th>
+                <th>IP & Location</th>
+                <th>Browser / OS / Device</th>
+                <th>Requests</th>
+                <th>Queries</th>
+                <th>Clicks</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for s in recent_sessions %}
+                <tr>
+                    <td><code>{{ s.session_id }}</code></td>
+                    <td>{{ s.ip_address }} ({{ s.city }}, {{ s.country }})</td>
+                    <td>{{ s.browser }} / {{ s.os }} / {{ s.device_type }}</td>
+                    <td>{{ s.request_count }}</td>
+                    <td>{{ s.query_count }}</td>
+                    <td>{{ s.click_count }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="6" class="text-center">No sessions recorded yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <script>
+        const chartData = {{ charts | tojson }};
+
+        function buildChart(canvasId, type, labels, datasets, extraOptions = {}) {
+            const ctx = document.getElementById(canvasId).getContext('2d');
+            new Chart(ctx, {
+                type: type,
+                data: {
+                    labels: labels.length ? labels : ['No data'],
+                    datasets: datasets
+                },
+                options: Object.assign({
+                    responsive: true,
+                    plugins: { legend: { display: datasets.length > 1 || type === 'doughnut' } }
+                }, extraOptions)
+            });
+        }
+
+        buildChart('rankChart', 'bar', chartData.rank_labels, [{
+            label: 'Clicks',
+            data: chartData.rank_values,
+            backgroundColor: 'rgba(75, 192, 192, 0.7)'
+        }], { scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } });
+
+        buildChart('queriesChart', 'bar', chartData.top_queries_labels, [{
+            label: 'Search Count',
+            data: chartData.top_queries_values,
+            backgroundColor: 'rgba(54, 162, 235, 0.7)'
+        }], { indexAxis: 'y', scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } });
+
+        buildChart('termsChart', 'bar', chartData.top_terms_labels, [{
+            label: 'Term Frequency',
+            data: chartData.top_terms_values,
+            backgroundColor: 'rgba(153, 102, 255, 0.7)'
+        }], { scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } });
+
+        buildChart('methodChart', 'bar', chartData.method_labels, [
+            { label: 'Queries', data: chartData.method_query_values, backgroundColor: 'rgba(54, 162, 235, 0.7)' },
+            { label: 'Clicks', data: chartData.method_click_values, backgroundColor: 'rgba(255, 159, 64, 0.7)' }
+        ], { scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } });
+
+        buildChart('hourlyChart', 'line', chartData.hours_labels, [{
+            label: 'HTTP Requests',
+            data: chartData.hours_values,
+            borderColor: 'rgba(255, 99, 132, 1)',
+            backgroundColor: 'rgba(255, 99, 132, 0.2)',
+            fill: true,
+            tension: 0.3
+        }], { scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } });
+
+        const palette = ['#36A2EB', '#FF6384', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40'];
+        buildChart('browserChart', 'doughnut', chartData.browser_labels, [{
+            data: chartData.browser_values,
+            backgroundColor: palette
+        }]);
+        buildChart('osChart', 'doughnut', chartData.os_labels, [{
+            data: chartData.os_values,
+            backgroundColor: palette
+        }]);
+        buildChart('cityChart', 'doughnut', chartData.city_labels, [{
+            data: chartData.city_values,
+            backgroundColor: palette
+        }]);
+    </script>
 {% endblock %}
-
-

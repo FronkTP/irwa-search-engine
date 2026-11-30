@@ -15,9 +15,7 @@ from nltk.stem import PorterStemmer
 from nltk.tokenize import RegexpTokenizer
 
 
-# ============================================================
-# 1. PATHS AND DATASET
-# ============================================================
+# Path to the dataset and Word2Vec model files.
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_PATH = BASE_DIR / "data" / "fashion_products_dataset.json"
@@ -30,9 +28,7 @@ if not DATA_PATH.exists():
     )
 
 
-# ============================================================
-# 2. TEXT PREPROCESSING
-# ============================================================
+# Text preprocessing tools: stopwords, stemmer, and tokenizer.
 
 # Download stopwords only if they are not already installed.
 try:
@@ -85,9 +81,7 @@ def preprocess_text(text):
     return [stemmer.stem(token) for token in filtered_tokens]
 
 
-# ============================================================
-# 3. LOAD AND PREPARE DATASET
-# ============================================================
+# Load the dataset and preprocess it for search indexing.
 
 with open(DATA_PATH, "r", encoding="utf-8") as file:
     data = json.load(file)
@@ -154,9 +148,7 @@ df["product_details_text"] = df["product_details"].apply(
 )
 
 
-# ============================================================
-# 4. PREPROCESS SEARCHABLE FIELDS
-# ============================================================
+# Preprocess all searchable fields and store them in new columns.
 
 other_fields = [
     "brand",
@@ -179,9 +171,7 @@ for field in other_fields:
     df[target_column] = df[field].apply(preprocess_text)
 
 
-# ============================================================
-# 5. BUILD INDEX DATAFRAME
-# ============================================================
+# Define the fields to be used in the search index and their corresponding processed columns.
 
 SEARCHING_FIELDS = {
     "title": "title_processed",
@@ -214,9 +204,7 @@ for field, column in SEARCHING_FIELDS.items():
 N_DOCUMENTS = len(index_df)
 
 
-# ============================================================
-# 6. BUILD INVERTED INDEX
-# ============================================================
+# Build the inverted index for all searchable fields.
 
 inverted_index = {
     field: defaultdict(dict)
@@ -245,9 +233,7 @@ inverted_index = {
 }
 
 
-# ============================================================
-# 7. DOCUMENT FREQUENCY AND VOCABULARY
-# ============================================================
+# Document frequency for each term across all searchable fields.
 
 document_frequency = defaultdict(int)
 
@@ -275,9 +261,7 @@ print("Number of indexed documents:", N_DOCUMENTS)
 print("Vocabulary size:", len(vocabulary))
 
 
-# ============================================================
-# 8. CONJUNCTIVE SEARCH
-# ============================================================
+# Common functions for search and ranking.
 
 def get_postings(term):
     """Return {pid: {field: term_frequency}} for a term."""
@@ -321,9 +305,7 @@ def conjunctive_search(query):
     return list(matching_pids)
 
 
-# ============================================================
-# 9. ORIGINAL FIELD-WEIGHTED TF-IDF
-# ============================================================
+# Original TF-IDF ranking from Part 2.
 
 def compute_tfidf_score(pid, query_terms):
     """Calculate the original field-weighted TF-IDF score."""
@@ -385,9 +367,7 @@ def search_rank(query, topk=10):
     return ranked[:topk]
 
 
-# ============================================================
-# 10. TF-IDF + COSINE SIMILARITY
-# ============================================================
+# TF-IDF Cosine Similarity Ranking
 
 def compute_idf(term):
     """Calculate smoothed IDF for a term."""
@@ -503,9 +483,7 @@ def search_tfidf_cosine(query, topk=10):
     return ranked[:topk]
 
 
-# ============================================================
-# 11. BM25
-# ============================================================
+# BM25 Ranking
 
 K1 = 1.5
 B = 0.75
@@ -605,9 +583,7 @@ def search_bm25(query, topk=10):
     return ranked[:topk]
 
 
-# ============================================================
-# 12. CUSTOM RANKING
-# ============================================================
+# Custom Ranking Formula
 
 TEXT_WEIGHT = 0.65
 RATING_WEIGHT = 0.15
@@ -739,9 +715,7 @@ def search_custom(query, topk=10):
     return ranked[:topk]
 
 
-# ============================================================
-# 13. WORD2VEC
-# ============================================================
+# Word2Vec Ranking
 
 try:
     from gensim.models import Word2Vec
@@ -883,9 +857,7 @@ except Exception as error:
         )
 
 
-# ============================================================
-# 14. PRODUCT LOOKUP
-# ============================================================
+# Product Details Retrieval
 
 # Keep one original product row per PID.
 products_by_pid = (
@@ -943,9 +915,7 @@ def get_product(pid):
     }
 
 
-# ============================================================
-# 15. GENERAL SEARCH FUNCTION FOR FLASK
-# ============================================================
+# General Search Function
 
 SEARCH_METHODS = {
     "custom": search_custom,

@@ -2,14 +2,62 @@
 {% block page_title %}{{ page_title }}{% endblock %}
 {% block content %}
     <h2>Quick Stats</h2>
-    <h4>Clicked docs:</h4>
+    <p class="text-muted">
+        Total Sessions: <strong>{{ kpis.total_sessions }}</strong> |
+        Total Queries: <strong>{{ kpis.total_queries }}</strong> |
+        Total Clicks: <strong>{{ kpis.total_clicks }}</strong> |
+        Search CTR: <strong>{{ kpis.ctr }}%</strong>
+    </p>
+    <hr>
 
-    {% for doc in clicks_data %}
-        <div class="pb-3">
-            <div class="">
-                <span class="text-dark"> ({{ doc.count }} visits) </span> — id: {{ doc.pid }} — {{ doc.title }} - {{ doc.description }}
+    <h4>Clicked Documents Ranking</h4>
+    {% if clicks_data %}
+        {% for doc in clicks_data %}
+            <div class="pb-2">
+                <div>
+                    <span class="badge badge-primary">{{ doc.count }} visits</span>
+                    {% if doc.avg_rank is not none %}
+                        <span class="badge badge-info">Avg Rank: #{{ doc.avg_rank }}</span>
+                    {% endif %}
+                    {% if doc.avg_dwell_time is not none %}
+                        <span class="badge badge-success">Avg Dwell Time: {{ doc.avg_dwell_time }}s</span>
+                    {% endif %}
+                    — <strong>ID:</strong> <a href="{{ url_for('doc_details', pid=doc.pid) }}">{{ doc.pid }}</a>
+                    — <strong>{{ doc.title }}</strong>
+                </div>
+                <small class="text-muted">{{ doc.description[:180] }}{% if doc.description|length > 180 %}...{% endif %}</small>
             </div>
-        </div>
-        <hr>
-    {% endfor %}
+            <hr>
+        {% endfor %}
+    {% else %}
+        <p>No product clicks recorded yet. Run a search and click on a product to populate statistics.</p>
+    {% endif %}
+
+    <h4 class="mt-4">Recent Click Log</h4>
+    {% if recent_clicks %}
+        <table class="table table-sm table-bordered">
+            <thead class="thead-light">
+                <tr>
+                    <th>Time (UTC)</th>
+                    <th>Query</th>
+                    <th>Method</th>
+                    <th>Product ID</th>
+                    <th>Rank</th>
+                    <th>Dwell Time</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for click in recent_clicks %}
+                    <tr>
+                        <td>{{ click.clicked_at[11:19] }}</td>
+                        <td>{{ click.query_text }}</td>
+                        <td>{{ click.ranking_method }}</td>
+                        <td><a href="{{ url_for('doc_details', pid=click.pid) }}">{{ click.pid }}</a></td>
+                        <td>{{ "#" ~ click.rank_position if click.rank_position else "-" }}</td>
+                        <td>{{ (click.dwell_time_sec ~ "s") if click.dwell_time_sec is not none else "Active / N/A" }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
 {% endblock %}
