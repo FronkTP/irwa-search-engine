@@ -3,16 +3,19 @@ from flask import (
     render_template,
     request,
     abort,
-    Response
+    Response,
 )
 
+from myapp.generation.rag import RAGGenerator
 from search_engine import (
     search_products,
-    get_product
+    get_product,
 )
 
 
 app = Flask(__name__)
+
+rag_generator = RAGGenerator()
 
 
 # ============================================================
@@ -82,12 +85,24 @@ def search():
         results_list = []
         error_message = str(error)
 
+    rag_response = (
+        rag_generator.generate_response(query, results_list, top_N=10)
+        if results_list
+        else {
+            "text": "There are no good products that fit the request based on the retrieved results.",
+            "best_pid": None,
+            "best_title": None,
+            "alt_pid": None,
+            "alt_title": None,
+        }
+    )
+
     return render_template(
         "results.html",
         page_title="Search Results",
         found_counter=len(results_list),
         results_list=results_list,
-        rag_response=None,
+        rag_response=rag_response,
         search_query=query,
         selected_method=method,
         error_message=error_message
