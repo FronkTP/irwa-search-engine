@@ -20,7 +20,7 @@
         {{ error_message }}
     </div>
 {% endif %}
-{% if rag_response %}
+{% if rag_response and rag_response.text %}
     <div
         class="mb-4 p-3"
         style="border: 1px solid #ccc;
@@ -29,20 +29,15 @@
     >
         <h5>AI-Generated Summary:</h5>
         <p>{{ rag_response.text }}</p>
-        {% if rag_response.best_pid %}
-            <p class="mb-1">
-                <strong>Best Match:</strong>
-                <a href="{{ url_for('doc_details', pid=rag_response.best_pid) }}">
-                    {{ rag_response.best_title or "View recommended product" }}
-                </a>
-            </p>
-        {% endif %}
-        {% if rag_response.alt_pid %}
+        {% if rag_response.sources %}
             <p class="mb-0">
-                <strong>Alternative:</strong>
-                <a href="{{ url_for('doc_details', pid=rag_response.alt_pid) }}">
-                    {{ rag_response.alt_title or "View alternative product" }}
-                </a>
+                <strong>Referenced Products:</strong>
+                {% for src in rag_response.sources %}
+                    [{{ src.ref }}]
+                    <a href="{{ url_for('doc_details', pid=src.pid) }}">
+                        {{ src.title }}
+                    </a>{% if not loop.last %} | {% endif %}
+                {% endfor %}
             </p>
         {% endif %}
     </div>

@@ -16,6 +16,7 @@ from search_engine import (
     get_product
 )
 from analytics import analytics_store
+from rag import rag_answer
 
 
 app = Flask(__name__)
@@ -114,6 +115,9 @@ def search():
         results_list = []
         error_message = str(error)
 
+    # RAG AI summary of the retrieved products
+    rag_response = rag_answer(query, results_list) if not error_message else None
+
     # Log search query and mission into the analytics store
     query_id, _ = analytics_store.log_search(
         browser_token=get_browser_token(),
@@ -129,7 +133,7 @@ def search():
         page_title="Search Results",
         found_counter=len(results_list),
         results_list=results_list,
-        rag_response=None,
+        rag_response=rag_response,
         search_query=query,
         selected_method=method,
         query_id=query_id,
