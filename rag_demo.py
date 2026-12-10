@@ -1,12 +1,5 @@
 """
 rag_demo.py - Compare the baseline RAG with the improved RAG on the test queries.
-
-Usage (from the project folder, with LLM_API_KEY set):
-
-    python rag_demo.py
-
-It prints, for every query, the context sent to the LLM and both answers, and
-writes everything to rag_comparison.md so it can be pasted into the report.
 """
 
 from search_engine import search_products

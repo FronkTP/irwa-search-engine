@@ -1,25 +1,13 @@
 """
 rag.py - Retrieval-Augmented Generation for the fashion search engine.
 
-Two pipelines are provided so the report can compare them:
-
   * baseline_rag(): generic prompt + raw title/description of the top results.
   * improved_rag(): three improvements
         1. Structured, de-duplicated context built from catalogue metadata
-           (price, discount, rating, stock) with near-duplicate variants merged.
+           with near-duplicate variants merged.
         2. Task-specific, grounded prompt (cite products, never invent facts).
-        3. "No good products" handling: no LLM call when there are no results,
-           and a WEAK-match mode when the query terms are not in the titles.
-
-The LLM is any OpenAI-compatible chat-completions API (OpenAI, Groq, Gemini's
-OpenAI-compatible endpoint, OpenRouter, ...). It is configured with env vars:
-
-    LLM_API_KEY    (required)  API key of the provider
-    LLM_BASE_URL   (optional)  default: https://api.openai.com/v1
-    LLM_MODEL      (optional)  default: gpt-4o-mini
-    RAG_MODE       (optional)  improved (default) | baseline | off
-
-Only the standard library is used for the HTTP call (no extra dependency).
+        3. No LLM call when there are no results, and a WEAK-match mode when
+        the query terms are not in the titles.
 """
 
 import json
@@ -96,9 +84,7 @@ def baseline_rag(query, products, llm=call_llm):
 
     lines = []
     for index, product in enumerate(products[:BASELINE_TOP_K], start=1):
-        lines.append(
-            f"{index}. {product.get('title', '')}: {product.get('description', '')}"
-        )
+        lines.append(f"{index}. {product.get('title', '')}: {product.get('description', '')}")
 
     user_prompt = (
         f"User query: {query}\n\n"
@@ -106,10 +92,7 @@ def baseline_rag(query, products, llm=call_llm):
         "Answer the user's query using the products above."
     )
 
-    text = llm([
-        {"role": "system", "content": BASELINE_SYSTEM_PROMPT},
-        {"role": "user", "content": user_prompt},
-    ])
+    text = llm([{"role": "system", "content": BASELINE_SYSTEM_PROMPT}, {"role": "user", "content": user_prompt}])
 
     return {"text": text, "mode": "baseline", "sources": []}
 
@@ -139,11 +122,6 @@ def _number(value):
 def build_context(products, max_items=MAX_PRODUCTS_IN_CONTEXT):
     """
     Turn the ranked results into a compact list of grouped products.
-
-    * Out-of-stock products are removed (unless everything is out of stock).
-    * Variants with the same title + brand are merged into one entry that keeps
-      the rank of its best member and reports the price range.
-    * Each entry gets a reference number [1], [2], ... used for citations.
     """
 
     available = [p for p in products if not _is_out_of_stock(p)]
@@ -285,7 +263,7 @@ Rules:
 def improved_rag(query, products, llm=call_llm):
     """RAG with structured context, grounded prompt and no-good-products handling."""
 
-    # Improvement 3a: nothing retrieved -> no LLM call, honest answer.
+    # Improvement 3a: nothing retrieved -> no LLM call
     if not products:
         return {"text": NO_RESULTS_MESSAGE, "mode": "no_results", "sources": []}
 
@@ -305,10 +283,7 @@ def improved_rag(query, products, llm=call_llm):
         "Write the answer."
     )
 
-    text = llm([
-        {"role": "system", "content": IMPROVED_SYSTEM_PROMPT},
-        {"role": "user", "content": user_prompt},
-    ])
+    text = llm([{"role": "system", "content": IMPROVED_SYSTEM_PROMPT}, {"role": "user", "content": user_prompt}])
 
     return {
         "text": text,

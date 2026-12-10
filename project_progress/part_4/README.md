@@ -56,7 +56,7 @@ The RAG module (rag.py) connects to any OpenAI-compatible /chat/completions endp
 * 2. Install the required packages (only needed once):
 `py -3.12 -m pip install flask pandas numpy nltk gensim`
 
-* 3. Set your LLM environment variables in the terminal:
+* 3. Set your LLM environment variables in the terminal (if using default URL and MODEL skip those steps):
 `$env:LLM_API_KEY="API-KEY"`
 `$env:LLM_BASE_URL="https://generativelanguage.googleapis.com/v1beta/openai/"`
 `$env:LLM_MODEL="gemini-3.5-flash-lite"`
