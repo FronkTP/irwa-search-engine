@@ -73,6 +73,9 @@
                     <strong>Price:</strong>
                     {% if item.selling_price_num is not none %}
                         {{ item.selling_price_num }}
+                        {% if item.discount_num %}
+                            <span class="badge badge-success">({{ "%g" | format(item.discount_num) }}% off)</span>
+                        {% endif %}
                     {% else %}
                         Not available
                     {% endif %}
